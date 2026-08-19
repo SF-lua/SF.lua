@@ -105,8 +105,8 @@ local bs_write = {
     function(self, bitStream, numberOfBits)
         self:AddBitsAndReallocate(numberOfBits)
         local numberOfBitsMod8 = 0
-        while self.numberOfBits > 0 and bitStream.readOffset + 1 <= bitStream.numberOfBitsUsed do
-            self.numberOfBits = self.numberOfBits - 1
+        while numberOfBits > 0 and bitStream.readOffset + 1 <= bitStream.numberOfBitsUsed do
+            numberOfBits = numberOfBits - 1
             numberOfBitsMod8 = band(self.numberOfBitsUsed, 7)
             if numberOfBitsMod8 == 0 then
                 local ro = bitStream.readOffset
@@ -201,7 +201,7 @@ end
 function BitStream:Write0()
     self:AddBitsAndReallocate(1)
     if band(self.numberOfBitsUsed, 7) == 0 then
-        self.data[rshift(numberOfBitsUsed, 3)] = 0
+        self.data[rshift(self.numberOfBitsUsed, 3)] = 0
     end
     self.numberOfBitsUsed = self.numberOfBitsUsed + 1
 end
@@ -345,7 +345,7 @@ end
 
 function BitStream:ReadCompressed(output, size, unsignedData)
     output = cast('BYTE*', output)
-    local currentByte = rhsift(size, 3) - 1
+    local currentByte = rshift(size, 3) - 1
 
     local byteMatch, halfByteMatch = 0, 0
 
@@ -366,7 +366,7 @@ function BitStream:ReadCompressed(output, size, unsignedData)
         end
     end
 
-    if readOffset + 1 > self.numberOfBitsUsed then
+    if self.readOffset + 1 > self.numberOfBitsUsed then
         return false
     end
 
@@ -394,12 +394,12 @@ function BitStream:AddBitsAndReallocate(numberOfBitsToWrite)
         local amountToAllocate = BITS_TO_BYTES(newNumberOfBitsAllocated)
         if self.data == cast('BYTE*', self.stackData) then
             if amountToAllocate > BITSTREAM_STACK_ALLOCATION_SIZE then
-                data = cast('BYTE*', malloc(amountToAllocate))
+                self.data = cast('BYTE*', malloc(amountToAllocate))
 
-                memcpy(cast('void*', data), cast('void*', stackData), BITS_TO_BYTES(self.numberOfBitsAllocated))
+                memcpy(cast('void*', self.data), cast('void*', self.stackData), BITS_TO_BYTES(self.numberOfBitsAllocated))
             end
         else
-            data = cast('BYTE*', realloc(self.data, amountToAllocate))
+            self.data = cast('BYTE*', realloc(self.data, amountToAllocate))
         end
     end
 
@@ -434,7 +434,7 @@ function BitStream:AssertCopyData()
         if self.numberOfBitsAllocated > 0 then
             local newdata = malloc(BITS_TO_BYTES( self.numberOfBitsAllocated ) )
 
-            memcpy(newdata, data, BITS_TO_BYTES( self.numberOfBitsAllocated ))
+            memcpy(newdata, self.data, BITS_TO_BYTES( self.numberOfBitsAllocated ))
             self.data = newdata
         else self.data = nil end
     end
